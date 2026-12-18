@@ -1,0 +1,19 @@
+<div class="row between">
+  <h3 class="mt-1 mb-0">Clinical note &amp; triage</h3>
+  {% if c.summary_en %}<button type="button" class="btn ghost sm" onclick="navigator.clipboard?.writeText(document.getElementById('note-text').textContent);this.textContent='Copied';setTimeout(()=>this.textContent='Copy',1500)">Copy</button>{% endif %}
+</div>
+
+{% if c.triage_level %}
+<div class="banner {{ c.triage_level }} mt-1">
+  <b>{{ c.get_triage_level_display }} ({{ c.triage_level }})</b>
+  <ul>{% for r in c.triage_reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+</div>
+<div class="note-box">
+  <p id="note-text" class="note">{{ c.summary_en }}</p>
+</div>
+{% else %}
+<div class="note-box mt-1">
+  <p class="muted mb-0">Waiting for the patient to describe their symptoms.</p>
+</div>
+{% endif %}
+<p class="fine mb-0">AI-assisted decision support. Clinician must verify all notes and translations.</p>

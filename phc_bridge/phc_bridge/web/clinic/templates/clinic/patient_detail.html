@@ -1,0 +1,39 @@
+{% extends "clinic/base.html" %}
+{% block title %}{{ p.name }} - SamvadCare{% endblock %}
+{% block content %}
+<div class="card head-card">
+  <div class="avatar lg" aria-hidden="true">{{ p.name|slice:":1"|upper }}</div>
+  <div class="grow">
+    <div class="row" style="gap:10px">
+      <h1 class="mb-0">{{ p.name }}</h1>
+      <span class="lang-pill">Speaks {{ p.get_language_display }}</span>
+    </div>
+    <div class="muted mt-1">{{ p.age|default:"-" }} yr{% if p.get_sex_display %} · {{ p.get_sex_display }}{% endif %}{% if p.phone %} · {{ p.phone }}{% endif %}</div>
+    <div class="muted fine mt-1">SMS: {% if p.consent_messages %}<span class="badge GREEN">Consent given</span>{% else %}<span class="badge off">No consent</span>{% endif %}</div>
+  </div>
+  <form method="post" action="{% url 'start_for' p.pk %}">{% csrf_token %}<button class="btn primary lg">+ Start new visit</button></form>
+</div>
+
+<h2>Visit history ({{ visits|length }})</h2>
+{% for c in visits %}
+<div class="item col">
+  <div class="row between">
+    <b>{{ c.started_at|date:"d M Y, H:i" }}</b>
+    <div class="row" style="gap:6px">
+      {% if c.triage_level %}<span class="badge {{ c.triage_level }}">{{ c.get_triage_level_display }}</span>{% endif %}
+      {% if c.ended_at %}<span class="badge off">Saved</span>{% else %}<span class="badge live">Open</span>{% endif %}
+    </div>
+  </div>
+  {% if c.structured.complaints %}
+  <div>{% for x in c.structured.complaints %}<span class="chip">{{ x.symptom }}{% if x.duration_days %} · {{ x.duration_days }}d{% endif %}</span>{% endfor %}</div>
+  {% endif %}
+  <p class="muted mb-0">{{ c.summary_en|default:"No symptoms recorded." }}</p>
+  <div class="row mt-1">
+    <a class="btn sm primary" href="{% url 'consultation' c.pk %}">Open chat</a>
+    {% if c.prescription %}<a class="btn sm" href="{% url 'rx_detail' c.prescription.pk %}">View prescription</a>{% endif %}
+  </div>
+</div>
+{% empty %}
+<div class="empty card"><p class="muted mb-0">No visits yet for this patient.</p></div>
+{% endfor %}
+{% endblock %}

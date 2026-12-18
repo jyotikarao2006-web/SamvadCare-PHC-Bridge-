@@ -1,0 +1,25 @@
+<div class="msg {{ m.sender }}" data-mid="{{ m.pk }}">
+  <div class="meta row between">
+    <span>{{ m.get_sender_display }} · {{ m.get_source_lang_display }} · {{ m.created_at|time:"H:i" }}</span>
+    {% if m.sender == "patient" and not c.ended_at %}
+    <button type="button" class="msg-edit-btn" data-edit-url="{% url 'api_edit_message' c.pk m.pk %}">Edit</button>
+    {% endif %}
+  </div>
+  <div class="orig" lang="{{ m.source_lang }}">{{ m.source_text }}</div>
+  {% if m.translated_text %}
+  <div class="trans row between" style="gap:8px;align-items:flex-start">
+    <div class="grow">
+      <span class="tag">{{ m.get_target_lang_display }}</span><span lang="{{ m.target_lang }}">{{ m.translated_text }}</span>
+    </div>
+    {% if m.sender == "doctor" %}
+    <button type="button" class="msg-speak-btn" data-text="{{ m.translated_text }}" data-lang="{{ m.target_lang }}" data-audio="{% url 'message_voice' c.pk m.pk %}" title="Speak in {{ m.get_target_lang_display }}">&#9654; Speak</button>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if m.structured.complaints %}
+  <div class="chips">
+    {% for x in m.structured.complaints %}<span class="chip">{{ x.symptom }}{% if x.duration_days %} · {{ x.duration_days }}d{% endif %}</span>{% endfor %}
+  </div>
+  {% endif %}
+  {% if m.audio %}<audio controls preload="none" src="{% url 'audio' m.pk %}"></audio>{% endif %}
+</div>

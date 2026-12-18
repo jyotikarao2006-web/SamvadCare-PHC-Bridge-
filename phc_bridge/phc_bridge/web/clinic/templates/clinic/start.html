@@ -1,0 +1,87 @@
+{% extends "clinic/base.html" %}
+{% block title %}New visit - SamvadCare{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% if patient %}Start new visit{% else %}Register new patient{% endif %}</h1>
+    <p class="muted mb-0">Set the patient's preferred language to configure speech recognition and translation.</p>
+  </div>
+  <a class="btn ghost" href="{% url 'dashboard' %}">Cancel</a>
+</div>
+
+<div class="two">
+  <div class="card">
+    {% if patient %}
+      <div class="head-card mb-0">
+        <div class="avatar lg" aria-hidden="true">{{ patient.name|slice:":1"|upper }}</div>
+        <div class="grow">
+          <h2 class="mt-1 mb-0">{{ patient.name }}</h2>
+          <p class="muted mb-0">Speaks <b>{{ patient.get_language_display }}</b> · {{ patient.age|default:"-" }} yr</p>
+        </div>
+      </div>
+      <p class="muted mt-2">A fresh consultation chat will be created for today while preserving past visit history.</p>
+      <form method="post">{% csrf_token %}<button class="btn primary lg block">Start consultation</button></form>
+    {% else %}
+      {% if error %}<div class="toast error" role="alert">{{ error }}</div>{% endif %}
+      <form method="post">{% csrf_token %}
+        <div class="form-section">
+          <div class="step-title"><span class="step-num">1</span> Language</div>
+          <label>Patient's spoken language
+            <select name="language" required>
+              <option value="" disabled {% if not form.language %}selected{% endif %}>Select language</option>
+              {% for k,v in langs %}<option value="{{ k }}" {% if form.language == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+            </select>
+            <span class="field-hint">Used for Whisper speech-to-text, doctor reply translation, and prescription PDF.</span>
+          </label>
+        </div>
+
+        <div class="form-section">
+          <div class="step-title"><span class="step-num">2</span> Patient details</div>
+          <label>Full name
+            <input name="name" value="{{ form.name }}" placeholder="e.g. Sunita Devi" required autofocus>
+          </label>
+          <div class="row">
+            <label class="grow">Age (years)
+              <input name="age" value="{{ form.age }}" inputmode="numeric" placeholder="e.g. 34">
+            </label>
+            <label class="grow">Sex
+              <select name="sex">
+                <option value="">-</option>
+                <option value="F" {% if form.sex == "F" %}selected{% endif %}>Female</option>
+                <option value="M" {% if form.sex == "M" %}selected{% endif %}>Male</option>
+                <option value="O" {% if form.sex == "O" %}selected{% endif %}>Other</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="step-title"><span class="step-num">3</span> Contact &amp; consent</div>
+          <label>Mobile number (optional)
+            <input name="phone" value="{{ form.phone }}" inputmode="tel" placeholder="98765 43210">
+            <span class="field-hint">10-digit Indian mobile number for sending prescriptions.</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" name="consent" {% if form.consent == "on" %}checked{% endif %}>
+            <span>Patient agrees to receive prescriptions by SMS</span>
+          </label>
+        </div>
+
+        <button class="btn primary lg block mt-2">Start visit</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="card soft">
+    <h3 class="mt-1">Returning patient?</h3>
+    <p class="muted">Search by name or phone number to view earlier visits and start a follow-up consultation in one click.</p>
+    <a class="btn primary" href="{% url 'patients' %}">Search patients</a>
+    <hr>
+    <h3>Supported languages</h3>
+    <div>
+      {% for k,v in langs %}<span class="chip">{{ v }}</span>{% endfor %}
+    </div>
+    <p class="fine mt-2 mb-0">If the same name and mobile number already exist in your records, SamvadCare links the visit to that patient automatically.</p>
+  </div>
+</div>
+{% endblock %}

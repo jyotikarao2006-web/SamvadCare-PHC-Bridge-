@@ -1,0 +1,179 @@
+{% extends "clinic/base.html" %}
+{% load clinic_tags %}
+{% block title %}Doctor Profile & Certificate - SamvadCare{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Doctor Profile &amp; Certificate</h1>
+    <p class="muted mb-0">Your credentials appear on generated prescriptions and clinical records.</p>
+  </div>
+  {% if not prof.must_change_password %}
+    <a class="btn ghost" href="{% url 'dashboard' %}">Back to Today</a>
+  {% endif %}
+</div>
+
+{% if prof.must_change_password %}
+<div class="toast warning" role="alert">
+  <b>First-time setup required:</b> Please fill in and save your Doctor Profile below, then change your default password in Step 2 to unlock consultations.
+</div>
+{% endif %}
+
+<div class="two even">
+  <div>
+    <div class="card">
+      <div class="head-card">
+        <div class="avatar lg" aria-hidden="true">
+          {% if prof.photo %}
+            <img src="{% url 'doctor_file' 'photo' %}" alt="Dr. {{ full_name }}">
+          {% else %}
+            {{ full_name|slice:":1"|upper }}
+          {% endif %}
+        </div>
+        <div class="grow">
+          <h2 class="mt-1 mb-0">{{ full_name|dr_name }}</h2>
+          <p class="muted mb-0">{{ prof.qualification|default:"Add your medical qualification (e.g. MBBS, MD)" }}</p>
+          {% if prof.specialization %}<span class="lang-pill mt-1">{{ prof.specialization }}</span>{% endif %}
+        </div>
+      </div>
+
+      <div class="kv-grid">
+        <div class="kv"><span>Registration No.</span><b>{{ prof.registration_no|default:"Not set" }}</b></div>
+        <div class="kv"><span>Clinic / PHC</span><b>{{ prof.clinic_name|default:"Primary Health Centre" }}</b></div>
+        <div class="kv"><span>Email</span><b>{{ request.user.email|default:request.user.username }}</b></div>
+        <div class="kv"><span>Contact Phone</span><b>{{ prof.phone|default:"Not set" }}</b></div>
+      </div>
+    </div>
+
+    <div class="cert-frame mt-2">
+      <div class="row between">
+        <div class="row" style="gap:12px">
+          <div class="cert-seal" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+          </div>
+          <div>
+            <h3 class="mt-1 mb-0">Verified Credential</h3>
+            <h2 class="mt-1 mb-0">{{ prof.certificate_title|default:"Medical Registration Certificate" }}</h2>
+          </div>
+        </div>
+        {% if prof.registration_no %}<span class="badge GREEN">Reg. {{ prof.registration_no }}</span>{% endif %}
+      </div>
+
+      <p class="muted mt-2 mb-0">
+        Issued to <b>{{ full_name|dr_name }}</b>{% if prof.qualification %} ({{ prof.qualification }}){% endif %}
+        {% if prof.certificate_issued_by %} by <b>{{ prof.certificate_issued_by }}</b>{% endif %}
+        {% if prof.certificate_year %} · {{ prof.certificate_year }}{% endif %}.
+      </p>
+
+      {% if prof.certificate %}
+        {% if cert_is_pdf %}
+          <div class="mt-2">
+            <a class="btn primary sm" href="{% url 'doctor_file' 'certificate' %}" target="_blank" rel="noopener">View / download certificate PDF</a>
+          </div>
+        {% else %}
+          <div class="cert-preview">
+            <a href="{% url 'doctor_file' 'certificate' %}" target="_blank" rel="noopener">
+              <img src="{% url 'doctor_file' 'certificate' %}" alt="Medical certificate">
+            </a>
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="note-box mt-2 mb-0">
+          <p class="muted fine mb-0">No certificate file uploaded yet. Upload a PDF or photo of your medical registration certificate on the right.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="mt-1">Edit profile &amp; credentials</h2>
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
+      <div class="form-section">
+        <div class="step-title"><span class="step-num">1</span> Doctor details</div>
+        <label>Full name
+          <input name="full_name" value="{{ full_name }}" placeholder="e.g. Swati Rao" required>
+        </label>
+        <div class="row">
+          <label class="grow">Qualification
+            <input name="qualification" value="{{ prof.qualification }}" placeholder="e.g. MBBS, MD">
+          </label>
+          <label class="grow">Medical Reg. No.
+            <input name="registration_no" value="{{ prof.registration_no }}" placeholder="e.g. MMC-2021-48291">
+          </label>
+        </div>
+        <div class="row">
+          <label class="grow">Specialization
+            <input name="specialization" value="{{ prof.specialization }}" placeholder="e.g. General & Community Medicine">
+          </label>
+          <label class="grow">Phone
+            <input name="phone" value="{{ prof.phone }}" placeholder="+91 98765 43210">
+          </label>
+        </div>
+        <label>Clinic / PHC name
+          <input name="clinic_name" value="{{ prof.clinic_name }}" placeholder="Primary Health Centre">
+        </label>
+        <label>Doctor photo (JPG, PNG, WEBP)
+          <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp,image/*">
+        </label>
+      </div>
+
+      <div class="form-section">
+        <div class="step-title"><span class="step-num">2</span> Medical certificate</div>
+        <label>Certificate title
+          <input name="certificate_title" value="{{ prof.certificate_title }}" placeholder="Medical Registration Certificate">
+        </label>
+        <div class="row">
+          <label class="grow">Issuing medical council / university
+            <input name="certificate_issued_by" value="{{ prof.certificate_issued_by }}" placeholder="e.g. Maharashtra Medical Council">
+          </label>
+          <label style="max-width:130px">Year
+            <input name="certificate_year" value="{{ prof.certificate_year|default_if_none:'' }}" inputmode="numeric" placeholder="2021">
+          </label>
+        </div>
+        <label>Upload certificate file (PDF or Image)
+          <input type="file" name="certificate" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*">
+        </label>
+      </div>
+
+      <button class="btn primary lg block mt-2">Save profile &amp; certificate</button>
+    </form>
+  </div>
+</div>
+
+<div class="card mt-2" id="change-password">
+  <div class="row between">
+    <div>
+      <h2 class="mt-1 mb-0">Change password</h2>
+      <p class="muted fine mb-0">Update your password, including replacing a temporary password given by the clinic Admin.</p>
+    </div>
+    {% if prof.must_change_password %}<span class="badge YELLOW">Action required</span>{% endif %}
+  </div>
+  {% if prof.must_change_password %}
+    <div class="toast warning mt-2 mb-0" role="alert">
+      You are currently using an admin-issued temporary password. Please set a new private password below.
+    </div>
+  {% endif %}
+  <form method="post" action="{% url 'change_password' %}" class="mt-2">{% csrf_token %}
+    <div class="row">
+      <label class="grow">Current (or admin-given) password
+        <div class="pw-wrap">
+          <input id="cur-pw" type="password" name="current_password" placeholder="Enter current password" required autocomplete="current-password">
+          <button type="button" class="pw-toggle" aria-label="Show password" onclick="const p=document.getElementById('cur-pw');const s=p.type==='password';p.type=s?'text':'password';this.textContent=s?'Hide':'Show';">Show</button>
+        </div>
+      </label>
+      <label class="grow">New password
+        <div class="pw-wrap">
+          <input id="new-pw" type="password" name="new_password" placeholder="Minimum 8 characters" required autocomplete="new-password">
+          <button type="button" class="pw-toggle" aria-label="Show password" onclick="const p=document.getElementById('new-pw');const s=p.type==='password';p.type=s?'text':'password';this.textContent=s?'Hide':'Show';">Show</button>
+        </div>
+      </label>
+      <label class="grow">Confirm new password
+        <div class="pw-wrap">
+          <input id="cnf-pw" type="password" name="confirm_password" placeholder="Re-enter new password" required autocomplete="new-password">
+          <button type="button" class="pw-toggle" aria-label="Show password" onclick="const p=document.getElementById('cnf-pw');const s=p.type==='password';p.type=s?'text':'password';this.textContent=s?'Hide':'Show';">Show</button>
+        </div>
+      </label>
+    </div>
+    <button class="btn primary mt-1">Update password</button>
+  </form>
+</div>
+{% endblock %}

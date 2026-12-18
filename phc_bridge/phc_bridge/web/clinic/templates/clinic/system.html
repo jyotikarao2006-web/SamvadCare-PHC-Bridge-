@@ -1,0 +1,40 @@
+{% extends "clinic/base.html" %}
+{% load static %}
+{% block title %}System check - SamvadCare{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>System status</h1>
+    <p class="muted mb-0">Verifies which local AI models, PDF engines, and messaging services are ready on this computer.</p>
+  </div>
+  <a class="btn primary" href="{% url 'system' %}">Refresh checks</a>
+</div>
+
+{% for c in checks %}
+<div class="item col">
+  <div class="row between">
+    <b>{{ c.name }}{% if c.optional %} <span class="muted fine">(optional)</span>{% endif %}</b>
+    {% if c.ok %}
+      <span class="badge GREEN">Working</span>
+    {% elif c.optional %}
+      <span class="badge off">Not set up</span>
+    {% else %}
+      <span class="badge RED">Needs attention</span>
+    {% endif %}
+  </div>
+  <div class="muted fine">{{ c.detail }}</div>
+  {% if c.fix %}<div class="toast warning mt-1 mb-0">{{ c.fix }}</div>{% endif %}
+</div>
+{% endfor %}
+
+<h2>Live model tests</h2>
+<div class="card" id="tests" data-csrf="{{ csrf_token }}">
+  <div class="row">
+    <button class="btn primary" data-t="translation">Test translation</button>
+    <button class="btn" data-t="extraction">Test Gemma symptom extraction</button>
+  </div>
+  <p class="fine mt-2">The first translation test loads (or downloads) the model and may take a minute. To test the microphone, record inside a consultation.</p>
+  <pre id="out" class="note-box fine" style="white-space:pre-wrap;min-height:48px">Press a button above to run a live test.</pre>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'clinic/system.js' %}"></script>{% endblock %}

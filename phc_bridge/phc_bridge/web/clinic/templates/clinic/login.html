@@ -1,0 +1,45 @@
+{% extends "clinic/base.html" %}
+{% load static %}
+{% block title %}Sign in - SamvadCare{% endblock %}
+{% block bodyclass %}auth{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-photo">
+    <img src="{% static 'clinic/doctor-login.jpg' %}" alt="Primary care doctor at clinic">
+    <div class="auth-photo-cap">
+      <h2>SamvadCare</h2>
+      <p>Real-time bilingual consultations across Hindi, Bengali, Marathi, Tamil, Telugu &amp; Kannada.</p>
+    </div>
+  </div>
+
+  <div class="auth-card">
+    <div class="brand big">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+      </span>
+      SamvadCare
+    </div>
+    <h1>Doctor sign in</h1>
+    <p class="muted">Every patient heard, in their own language.</p>
+    {% if error %}<div class="toast error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" autocomplete="on">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <label>Email
+        <input type="email" name="email" placeholder="doctor@clinic.in" required autofocus autocomplete="username">
+      </label>
+      <label>Password
+        <div class="pw-wrap">
+          <input id="pw" type="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
+          <button type="button" class="pw-toggle" aria-label="Show password" onclick="const p=document.getElementById('pw');const s=p.type==='password';p.type=s?'text':'password';this.textContent=s?'Hide':'Show';">Show</button>
+        </div>
+      </label>
+      <div class="row between mt-1">
+        <span class="fine">New account? Sign in with your default password.</span>
+        <a class="fine" href="{% url 'forgot_password' %}"><b>Forgot password?</b></a>
+      </div>
+      <button class="btn primary lg block mt-2">Sign in</button>
+    </form>
+    <p class="fine mt-2 mb-0">All records stay locally on this computer. Sessions automatically sign out after 30 minutes of inactivity.</p>
+  </div>
+</div>
+{% endblock %}

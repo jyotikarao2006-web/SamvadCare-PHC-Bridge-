@@ -1,0 +1,78 @@
+{% extends "clinic/base.html" %}
+{% block title %}{% if is_today %}Today{% else %}{{ day|date:"d M Y" }}{% endif %} - SamvadCare{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% if is_today %}Today's Clinic{% else %}{{ day|date:"d M Y" }}{% endif %}</h1>
+    <p class="muted mb-0">{{ day|date:"l, d F Y" }}</p>
+  </div>
+  <div class="row">
+    {% if not is_today %}<a class="btn sm" href="{% url 'dashboard' %}">Back to today</a>{% endif %}
+    <form method="get"><input type="date" name="date" value="{{ day|date:'Y-m-d' }}" onchange="this.form.submit()" aria-label="Choose date"></form>
+    <a class="btn primary" href="{% url 'start' %}">+ New visit</a>
+  </div>
+</div>
+
+<section class="stats" aria-label="Clinic summary">
+  <div class="stat">
+    <div><b>{{ stats.today }}</b><span>Visits today</span></div>
+    <div class="stat-ico" aria-hidden="true">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    </div>
+  </div>
+  <div class="stat red">
+    <div><b>{{ stats.red }}</b><span>Urgent (Red)</span></div>
+    <div class="stat-ico" aria-hidden="true">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    </div>
+  </div>
+  <div class="stat amber">
+    <div><b>{{ stats.yellow }}</b><span>See MO today</span></div>
+    <div class="stat-ico" aria-hidden="true">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </div>
+  </div>
+  <div class="stat">
+    <div><b>{{ stats.patients }}</b><span>Registered patients</span></div>
+    <div class="stat-ico" aria-hidden="true">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    </div>
+  </div>
+</section>
+
+<div class="row between mb-0">
+  <h2 class="mt-1">Consultations</h2>
+  <span class="fine">{{ visits|length }} visit{{ visits|length|pluralize }}</span>
+</div>
+
+{% for c in visits %}
+<a class="item" href="{% url 'consultation' c.pk %}">
+  <div class="time">{{ c.started_at|time:"H:i" }}</div>
+  <div class="avatar" aria-hidden="true">{{ c.patient.name|slice:":1"|upper }}</div>
+  <div class="grow">
+    <div class="row" style="gap:8px">
+      <b>{{ c.patient.name }}</b>
+      <span class="lang-pill">{{ c.patient.get_language_display }}</span>
+    </div>
+    <div class="muted fine">{{ c.patient.age|default:"-" }} yr{% if c.patient.get_sex_display %} · {{ c.patient.get_sex_display }}{% endif %}{% if c.summary_en %} · {{ c.summary_en|truncatechars:65 }}{% endif %}</div>
+    {% if c.structured.complaints %}
+    <div>{% for x in c.structured.complaints %}<span class="chip">{{ x.symptom }}{% if x.duration_days %} · {{ x.duration_days }}d{% endif %}</span>{% endfor %}</div>
+    {% endif %}
+  </div>
+  {% if c.triage_level %}<span class="badge {{ c.triage_level }}">{{ c.get_triage_level_display }}</span>{% endif %}
+  {% if c.ended_at %}<span class="badge off">Saved</span>{% else %}<span class="badge live">Open</span>{% endif %}
+</a>
+{% empty %}
+<div class="empty card">
+  <div class="empty-ico" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+  </div>
+  <h3>No visits recorded on this day</h3>
+  <p class="muted">Start a new visit when a patient arrives, or pick an existing patient from your directory.</p>
+  <div class="row mt-2" style="justify-content:center">
+    <a class="btn primary" href="{% url 'start' %}">+ New visit</a>
+    <a class="btn" href="{% url 'patients' %}">Search patients</a>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "clinic/base.html" %}
+{% load static %}
+{% block title %}Prescription - SamvadCare{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Write prescription</h1>
+    <p class="muted mb-0">{{ c.patient.name }} · {{ c.started_at|date:"d M Y" }} · Patient reads <span class="lang-pill">{{ lang_name }}</span></p>
+  </div>
+  <a class="btn ghost" href="{% url 'consultation' c.pk %}">Back to chat</a>
+</div>
+
+{% if error %}<div class="toast error" role="alert">{{ error }}</div>{% endif %}
+
+<form method="post" class="card" id="rxform" data-translate="{% url 'api_translate' c.pk %}">{% csrf_token %}
+  <label>Diagnosis / clinical impression
+    <input name="diagnosis" value="{% if form %}{{ form.diagnosis }}{% elif rx %}{{ rx.diagnosis }}{% endif %}" placeholder="e.g. Viral fever / Acute URI">
+  </label>
+
+  <div class="row between mt-2">
+    <h3 class="mt-1 mb-0">Medicines</h3>
+    <span class="fine">Dosing phrases come from a fixed, verified clinical list</span>
+  </div>
+  <div class="scroll mt-1">
+    <table class="meds">
+      <thead>
+        <tr>
+          <th>Medicine</th>
+          <th>Dose</th>
+          <th>How often</th>
+          <th>When</th>
+          <th>Duration</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="rows">{% for r in rows %}{% include "clinic/_rx_row.html" %}{% endfor %}</tbody>
+    </table>
+  </div>
+  <button type="button" class="btn sm" id="addrow">+ Add medicine</button>
+  <template id="rowtpl">{% include "clinic/_rx_row.html" with r=blank %}</template>
+
+  <hr>
+
+  <label>Advice (English)
+    <textarea name="advice_en" id="advice_en" rows="3" placeholder="Rest, drink plenty of fluids, return if fever persists...">{% if form %}{{ form.advice_en }}{% elif rx %}{{ rx.advice_en }}{% endif %}</textarea>
+  </label>
+
+  <div class="row between mt-2">
+    <label class="mb-0" for="advice_local">Advice in {{ lang_name }}</label>
+    <button type="button" class="btn sm" id="tbtn">Translate</button>
+  </div>
+  <textarea class="mt-1" name="advice_local" id="advice_local" rows="3" lang="{{ c.patient.language }}" placeholder="Machine-translated. Please review or edit before saving.">{% if form %}{{ form.advice_local }}{% elif rx %}{{ rx.advice_local }}{% endif %}</textarea>
+
+  <label>Follow-up date (optional)
+    <input type="date" name="follow_up_on" value="{% if form %}{{ form.follow_up_on }}{% elif rx and rx.follow_up_on %}{{ rx.follow_up_on|date:'Y-m-d' }}{% endif %}">
+  </label>
+
+  <div class="row mt-2">
+    <button class="btn primary lg">Save &amp; generate PDF</button>
+    <a class="btn ghost lg" href="{% url 'consultation' c.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'clinic/rx.js' %}"></script>{% endblock %}

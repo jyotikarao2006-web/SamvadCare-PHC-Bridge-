@@ -1,0 +1,23 @@
+{% extends "clinic/base.html" %}
+{% load static %}
+{% block title %}{{ c.patient.name }} - Patient Screen{% endblock %}
+{% block bodyclass %}screen{% endblock %}
+{% block content %}
+<div class="screen-wrap" id="screen" data-feed="{% url 'patient_feed' c.pk %}" data-lang="{{ c.patient.language }}" data-name="{{ lang_name }}">
+  <div class="row between screen-head">
+    <div>
+      <h1>{{ c.patient.name }}</h1>
+      <p class="muted mb-0"><span class="live-dot" aria-hidden="true"></span>Messages from your doctor · {{ lang_name }}</p>
+    </div>
+    <div class="row" style="gap:8px">
+      <button type="button" class="btn sm" id="autospeak-btn" aria-pressed="false">&#128266; Auto-speak: Off</button>
+      <a class="btn ghost sm" href="{% url 'consultation' c.pk %}">Back to chat</a>
+    </div>
+  </div>
+  <div id="feed">
+    <div class="empty card"><p class="muted mb-0">Your doctor's messages will appear here automatically.</p></div>
+  </div>
+  <p id="note" class="muted" role="status"></p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'clinic/patient.js' %}"></script>{% endblock %}

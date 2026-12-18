@@ -1,0 +1,127 @@
+{% extends "clinic/base.html" %}
+{% load static %}
+{% block title %}{{ c.title }} - SamvadCare{% endblock %}
+{% block content %}
+<div class="layout">
+  <section class="chat card" aria-label="Consultation chat">
+    <div class="chat-head">
+      <div class="row" style="gap:12px">
+        <a class="btn ghost sm" href="{% url 'dashboard' %}" aria-label="Back to Today" title="Back to Today" style="padding:6px 8px">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </a>
+        <div class="avatar" aria-hidden="true">{{ c.patient.name|slice:":1"|upper }}</div>
+        <div>
+          <div class="row" style="gap:8px">
+            <h2>{{ c.patient.name }}</h2>
+            <span class="lang-pill">{{ c.patient.get_language_display }}</span>
+          </div>
+          <span class="muted fine">{{ c.started_at|date:"d M Y, H:i" }} · {{ c.patient.age|default:"-" }} yr{% if c.patient.get_sex_display %} · {{ c.patient.get_sex_display }}{% endif %}</span>
+        </div>
+      </div>
+      <div class="row" style="gap:8px">
+        <a class="btn sm" href="{% url 'patient_screen' c.pk %}" target="_blank" rel="noopener">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          Patient screen
+        </a>
+        {% if rx %}
+          <a class="btn sm primary" href="{% url 'rx_detail' rx.pk %}">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Prescription
+          </a>
+        {% else %}
+          <a class="btn sm primary" href="{% url 'rx_edit' c.pk %}">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            Write prescription
+          </a>
+        {% endif %}
+        {% if not c.ended_at %}
+          <form method="post" action="{% url 'end' c.pk %}">{% csrf_token %}<button class="btn danger-ghost sm">End visit</button></form>
+        {% else %}
+          <span class="badge off">Saved</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div id="timeline" class="timeline">
+      {% for m in messages_list %}
+        {% include "clinic/_message.html" %}
+      {% empty %}
+        <div id="hint" class="empty">
+          <div class="empty-ico" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </div>
+          <h3>Ready to start the consultation</h3>
+          <p class="muted mb-0">Select who is speaking below, then type or press the microphone button to record.</p>
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if not c.ended_at %}
+    <div class="composer" data-url="{% url 'api_message' c.pk %}" data-transcribe-url="{% url 'api_transcribe' c.pk %}" data-voice-preview-url="{% url 'api_voice_preview' c.pk %}" data-sidebar-url="{% url 'api_sidebar' c.pk %}" data-lang="{{ c.patient.language }}" data-lang-name="{{ c.patient.get_language_display }}" data-send-local="{{ send_local }}" data-csrf="{{ csrf_token }}">
+      <div class="composer-top">
+        <div class="seg" role="group" aria-label="Active speaker">
+          <button type="button" data-s="patient" class="on">Patient ({{ c.patient.get_language_display }})</button>
+          <button type="button" data-s="doctor">Doctor (English)</button>
+        </div>
+        <label class="autospeak-toggle" title="Review and edit voice transcript before translating">
+          <input type="checkbox" id="review-speech">
+          <span>Review voice before send</span>
+        </label>
+        <label class="autospeak-toggle" title="Automatically speak doctor replies in {{ c.patient.get_language_display }}">
+          <input type="checkbox" id="autospeak" checked>
+          <span>Speak doctor replies ({{ c.patient.get_language_display }})</span>
+        </label>
+        <span class="fine hide-sm">Enter to send · Shift+Enter for new line</span>
+      </div>
+      {% if patient_prompts %}
+      <div id="patient-prompts" class="quick-prompts" aria-label="Quick patient symptoms">
+        {% for sp in patient_prompts %}
+          <button type="button" class="qp" data-q="{{ sp.full }}" data-phrase="{{ sp.phrase }}" title="{{ sp.label }}">{{ sp.phrase }}</button>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div id="quick-prompts" class="quick-prompts" hidden aria-label="Quick doctor phrases">
+        <button type="button" class="qp" data-q="When did these symptoms start?">When did this start?</button>
+        <button type="button" class="qp" data-q="Do you have any fever, vomiting, or dizziness?">Fever / vomiting?</button>
+        <button type="button" class="qp" data-q="Are you taking any medicines or do you have any allergies?">Any allergies?</button>
+        <button type="button" class="qp" data-q="Drink plenty of fluids and take your medicines after food.">Hydration &amp; food advice</button>
+      </div>
+      <div class="inputrow">
+        <textarea id="text" rows="2" placeholder="Patient speaks or types..."></textarea>
+        <button id="mic" type="button" class="mic" aria-label="Record speech" title="Record speech">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3"/>
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>
+          </svg>
+        </button>
+        <button id="send" type="button" class="btn primary">Send · {{ send_local }}</button>
+      </div>
+      <div id="voice-review-bar" class="quick-prompts mt-1" hidden aria-label="Voice review controls">
+        <button type="button" id="play-rec" class="qp">&#9654; Play recording</button>
+        <button type="button" id="speak-preview" class="qp">&#128266; Hear transcript</button>
+        <button type="button" id="clear-rec" class="qp">&#10005; Clear</button>
+      </div>
+      <div id="status" class="muted" role="status"></div>
+    </div>
+    {% endif %}
+  </section>
+
+  <aside class="side card" aria-label="Clinical summary">
+    <div id="note">{% include "clinic/_sidebar.html" %}</div>
+    {% if history %}
+      <hr>
+      <h3>Earlier visits</h3>
+      <ul class="hist">
+        {% for h in history %}
+        <li>
+          <a href="{% url 'consultation' h.pk %}"><b>{{ h.started_at|date:"d M Y" }}</b></a>
+          <div class="muted fine">{{ h.summary_en|default:"No symptoms recorded."|truncatechars:60 }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <a class="btn block mt-2" href="{% url 'patient_detail' c.patient.pk %}">All visits for {{ c.patient.name }}</a>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'clinic/chat.js' %}"></script>{% endblock %}

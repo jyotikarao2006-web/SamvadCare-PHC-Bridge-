@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Prescription</title>
+<style>
+@font-face{font-family:'NL';src:url('{{ font_base }}NotoSans-Regular.ttf');font-weight:400}
+@font-face{font-family:'NL';src:url('{{ font_base }}NotoSans-Bold.ttf');font-weight:700}
+@font-face{font-family:'ND';src:url('{{ font_base }}NotoSansDevanagari-Regular.ttf');font-weight:400}
+@font-face{font-family:'ND';src:url('{{ font_base }}NotoSansDevanagari-Bold.ttf');font-weight:700}
+@font-face{font-family:'NB';src:url('{{ font_base }}NotoSansBengali-Regular.ttf');font-weight:400}
+@font-face{font-family:'NB';src:url('{{ font_base }}NotoSansBengali-Bold.ttf');font-weight:700}
+@font-face{font-family:'NT';src:url('{{ font_base }}NotoSansTamil-Regular.ttf');font-weight:400}
+@font-face{font-family:'NT';src:url('{{ font_base }}NotoSansTamil-Bold.ttf');font-weight:700}
+@font-face{font-family:'NE';src:url('{{ font_base }}NotoSansTelugu-Regular.ttf');font-weight:400}
+@font-face{font-family:'NE';src:url('{{ font_base }}NotoSansTelugu-Bold.ttf');font-weight:700}
+@font-face{font-family:'NK';src:url('{{ font_base }}NotoSansKannada-Regular.ttf');font-weight:400}
+@font-face{font-family:'NK';src:url('{{ font_base }}NotoSansKannada-Bold.ttf');font-weight:700}
+@page{size:A4;margin:16mm 14mm}
+body{font-family:'NL','ND','NB','NT','NE','NK',sans-serif;color:#10242A;font-size:12pt;line-height:1.45;margin:0}
+.head{border-bottom:3px solid #0F766E;padding-bottom:8px;display:flex;justify-content:space-between}
+h1{margin:0;font-size:20pt;color:#0F766E}.muted{color:#4B5B60;font-size:10pt}
+.box{background:#F1F6F5;border-radius:6px;padding:8px 12px;margin:12px 0;display:flex;justify-content:space-between}
+.rx{font-size:26pt;color:#0F766E;font-weight:700;margin:6px 0 0}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th{text-align:left;font-size:9.5pt;color:#4B5B60;border-bottom:1px solid #C9D6D4;padding:4px 6px}
+td{padding:7px 6px;border-bottom:1px solid #E2EAE8;vertical-align:top}
+.local{font-size:12.5pt;color:#0B3B37;margin-top:2px}
+h3{font-size:12pt;margin:16px 0 4px}.foot{margin-top:26px;font-size:8.5pt;color:#4B5B60;border-top:1px solid #C9D6D4;padding-top:6px}
+</style></head><body>
+<div class="head"><div><h1>{{ clinic }}</h1><div class="muted">Prescription · {{ rx.updated_at|date:"d M Y" }}</div></div>
+<div style="text-align:right"><b>Dr. {{ doctor }}</b>{% if profile and profile.qualification %}<div class="muted">{{ profile.qualification }}</div>{% endif %}{% if profile and profile.registration_no %}<div class="muted">Reg. No: {{ profile.registration_no }}</div>{% endif %}</div></div>
+<div class="box"><div><b>{{ p.name }}</b><div class="muted">{{ p.age|default:"-" }} yr · {{ p.get_sex_display }}</div></div>
+{% if rx.diagnosis %}<div style="text-align:right"><span class="muted">Diagnosis</span><br><b>{{ rx.diagnosis }}</b></div>{% endif %}</div>
+<div class="rx">Rx</div>
+<table><thead><tr><th>{{ LE.0 }} / <span lang="{{ lang }}">{{ L.0 }}</span></th><th>{{ LE.1 }} / <span lang="{{ lang }}">{{ L.1 }}</span></th></tr></thead><tbody>
+{% for i in items %}<tr><td><b>{{ i.medicine }}</b>{% if i.dose %}<div class="muted">{{ i.dose }}</div>{% endif %}</td>
+<td>{{ i.en }}<div class="local" lang="{{ lang }}">{{ i.local }}</div></td></tr>{% endfor %}</tbody></table>
+{% if rx.advice_en or rx.advice_local %}<h3>{{ LE.2 }} / <span lang="{{ lang }}">{{ L.2 }}</span></h3>
+{% if rx.advice_en %}<div>{{ rx.advice_en|linebreaksbr }}</div>{% endif %}
+{% if rx.advice_local %}<div class="local" lang="{{ lang }}">{{ rx.advice_local|linebreaksbr }}</div>{% endif %}{% endif %}
+{% if rx.follow_up_on %}<h3>{{ LE.3 }} / <span lang="{{ lang }}">{{ L.3 }}</span></h3><div><b>{{ rx.follow_up_on|date:"d M Y" }}</b></div>{% endif %}
+<div class="foot">Keep this prescription safe. If anything is unclear, ask your doctor or pharmacist. Local-language text is software-assisted; if anything is unclear, please ask.</div>
+</body></html>

@@ -1,0 +1,9 @@
+<tr class="rxrow">
+  <td><input name="medicine" value="{{ r.medicine }}" placeholder="Medicine name"></td>
+  <td><input name="dose" value="{{ r.dose }}" placeholder="500 mg"></td>
+  <td><select name="frequency">{% for v,l in freq %}<option value="{{ v }}" {% if r.frequency == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></td>
+  <td><select name="timing">{% for v,l in timing %}<option value="{{ v }}" {% if r.timing == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></td>
+  <td class="dur"><input name="dur_value" value="{{ r.duration_value|default_if_none:'' }}" inputmode="numeric" placeholder="5">
+    <select name="dur_unit">{% for v,l in units %}<option value="{{ v }}" {% if r.duration_unit == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></td>
+  <td><button type="button" class="btn ghost sm rm" aria-label="Remove medicine">&times;</button></td>
+</tr>
