@@ -1,0 +1,94 @@
+name: samvadcare
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: "30m"
+    expose:
+      - "11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    volumes:
+      - ./models:/models:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        if ollama list | grep -q '^phc-gemma'; then
+          echo "phc-gemma already registered."
+          exit 0
+        fi
+        GGUF=$$(find /models -maxdepth 1 -name '*.gguf' ! -name '*mmproj*' | sort | head -n 1)
+        if [ -z "$$GGUF" ]; then
+          echo "No .gguf found in /models; skipping phc-gemma registration (rule fallback will be used)."
+          exit 0
+        fi
+        cat > /tmp/Modelfile <<EOF
+        FROM $$GGUF
+        TEMPLATE """<start_of_turn>user
+        {{ .Prompt }}<end_of_turn>
+        <start_of_turn>model
+        """
+        PARAMETER stop "<end_of_turn>"
+        PARAMETER temperature 0
+        EOF
+        echo "Registering phc-gemma from $$GGUF..."
+        ollama create phc-gemma -f /tmp/Modelfile
+        echo "phc-gemma is ready."
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      ollama:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8081}:8000"
+    env_file:
+      - phc.env
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_COOKIE_SECURE: "0"
+      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,0.0.0.0,samvadcare.localhost,.localhost"
+      OLLAMA_URL: "http://ollama:11434"
+      ASR_MODEL: "/app/models/phc_whisper_ct2"
+      DB_PATH: "/app/data/db.sqlite3"
+      MEDIA_ROOT: "/app/data/media"
+      SECRET_KEY_FILE: "/app/data/.secret_key"
+      MT_ENGINE: "indictrans2,ollama,nllb"
+      MT_TIMEOUT: "90"
+      LLM_TIMEOUT: "90"
+      # Optional: seed initial doctor account on first boot
+      DOCTOR_EMAIL: "${DOCTOR_EMAIL:-}"
+      DOCTOR_PASSWORD: "${DOCTOR_PASSWORD:-}"
+      DOCTOR_NAME: "${DOCTOR_NAME:-}"
+    volumes:
+      - ./models:/app/models:ro
+      - phc_data:/app/data
+      - hf_cache:/root/.cache/huggingface
+
+volumes:
+  ollama_data:
+  phc_data:
+  hf_cache:

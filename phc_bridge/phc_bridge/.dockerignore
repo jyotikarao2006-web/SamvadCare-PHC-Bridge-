@@ -1,0 +1,14 @@
+# Models are mounted at runtime via docker-compose volumes
+models/
+venv/
+.venv/
+ml/
+data/
+**/__pycache__/
+*.pyc
+*.pyo
+web/db.sqlite3
+web/media/
+web/staticfiles/
+web/.secret_key
+.git/

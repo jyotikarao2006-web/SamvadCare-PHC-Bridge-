@@ -1,0 +1,7 @@
+FROM C:\Users\jyotika nilesh rao\Downloads\phc\models\gemma-3-4b-it.Q4_K_M.gguf
+TEMPLATE """<start_of_turn>user
+{{ .Prompt }}<end_of_turn>
+<start_of_turn>model
+"""
+PARAMETER stop "<end_of_turn>"
+PARAMETER temperature 0

@@ -1,0 +1,8 @@
+django>=5.0
+requests
+faster-whisper
+weasyprint            # optional: Edge/Chrome is used for PDFs if missing
+torch                 # install with: pip install torch --index-url https://download.pytorch.org/whl/cpu
+transformers
+sentencepiece
+gTTS                  # optional
